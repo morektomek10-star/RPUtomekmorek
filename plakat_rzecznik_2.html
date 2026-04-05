@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tomek Morek · Rzecznik Praw Ucznia</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #07070f;
+    --surface: #10101e;
+    --border:  #1e1e38;
+    --purple:  #7c3aed;
+    --violet:  #a855f7;
+    --cyan:    #22d3ee;
+    --pink:    #ec4899;
+    --white:   #f1f5f9;
+    --muted:   #64748b;
+  }
+
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Space Grotesk', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ===== TOPBAR ===== */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    z-index: 100;
+    background: rgba(7,7,15,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hamburger {
+    width: 40px; height: 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 8px;
+    transition: background 0.2s;
+  }
+  .hamburger:hover { background: var(--border); }
+  .hamburger span {
+    display: block;
+    height: 2px;
+    background: var(--white);
+    border-radius: 2px;
+    transition: transform 0.3s, opacity 0.3s, width 0.3s;
+    transform-origin: left center;
+  }
+  .hamburger span:nth-child(2) { width: 65%; }
+  .hamburger span:nth-child(3) { width: 80%; }
+
+  body.menu-open .hamburger span:nth-child(1) { transform: rotate(45deg) translate(1px,-1px); }
+  body.menu-open .hamburger span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+  body.menu-open .hamburger span:nth-child(3) { transform: rotate(-45deg) translate(1px,1px); width: 100%; }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .logo span { color: var(--cyan); }
+
+  .btn-home {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--white);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .btn-home:hover { border-color: var(--purple); background: rgba(124,58,237,0.1); }
+  .btn-home svg { width:14px; height:14px; }
+
+  /* ===== SIDE MENU ===== */
+  .side-menu {
+    position: fixed;
+    top: 60px; left: 0; bottom: 0;
+    width: 300px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    z-index: 90;
+    transform: translateX(-100%);
+    transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+    display: flex;
+    flex-direction: column;
+    padding: 32px 0;
+  }
+
+  body.menu-open .side-menu { transform: translateX(0); }
+
+  .menu-header {
+    padding: 0 28px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .menu-header p {
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 28px;
+    cursor: pointer;
+    transition: background 0.2s;
+    border-left: 3px solid transparent;
+  }
+  .menu-item:hover { background: rgba(124,58,237,0.08); }
+  .menu-item.active {
+    background: rgba(124,58,237,0.12);
+    border-left-color: var(--purple);
+  }
+
+  .menu-item-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--purple);
+    width: 20px;
+    flex-shrink: 0;
+  }
+  .menu-item-text { display: flex; flex-direction: column; gap: 2px; }
+  .menu-item-label { font-size: 10px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; }
+  .menu-item-title { font-size: 14px; font-weight: 500; color: var(--white); }
+
+  .menu-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(2px);
+  }
+  body.menu-open .menu-overlay { display: block; }
+
+  /* ===== PAGES ===== */
+  .page {
+    position: fixed;
+    inset: 0;
+    padding-top: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    transform: translateY(16px);
+  }
+
+  .page.active {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateY(0);
+  }
+
+  /* ===== HOME PAGE ===== */
+  #home {
+    background: var(--bg);
+    flex-direction: column;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .home-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.35;
+  }
+  .orb-1 {
+    width: 500px; height: 500px;
+    background: var(--purple);
+    top: -150px; right: -100px;
+  }
+  .orb-2 {
+    width: 400px; height: 400px;
+    background: var(--cyan);
+    bottom: -150px; left: -100px;
+  }
+  .orb-3 {
+    width: 300px; height: 300px;
+    background: var(--pink);
+    top: 40%; left: 50%;
+    transform: translate(-50%,-50%);
+    opacity: 0.12;
+  }
+
+  .grid-lines {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  .home-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .home-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(124,58,237,0.15);
+    border: 1px solid rgba(124,58,237,0.4);
+    color: var(--violet);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 999px;
+    margin-bottom: 32px;
+    animation: fadeIn 0.5s ease both 0.1s;
+  }
+  .badge-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--violet);
+    animation: blink 2s ease infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .home-name {
+    font-size: clamp(54px, 10vw, 110px);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -3px;
+    animation: fadeIn 0.5s ease both 0.2s;
+  }
+  .home-name .first { color: var(--white); }
+  .home-name .last {
+    display: block;
+    background: linear-gradient(135deg, var(--purple), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .home-meta {
+    margin-top: 24px;
+    display: flex;
+    gap: 0;
+    animation: fadeIn 0.5s ease both 0.3s;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .home-meta-item {
+    padding: 12px 24px;
+    font-size: 13px;
+    color: var(--muted);
+    border-right: 1px solid var(--border);
+  }
+  .home-meta-item:last-child { border-right: none; }
+  .home-meta-item strong { color: var(--white); font-weight: 500; }
+
+  /* ===== HOME CARDS ===== */
+  .home-cards {
+    margin-top: 48px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    max-width: 820px;
+    width: 90vw;
+    animation: fadeIn 0.5s ease both 0.4s;
+  }
+
+  .home-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 20px 48px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.25s, transform 0.25s, background 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .home-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--purple), var(--cyan));
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .home-card:hover {
+    border-color: rgba(124,58,237,0.5);
+    transform: translateY(-4px);
+    background: rgba(124,58,237,0.05);
+  }
+  .home-card:hover::before { opacity: 1; }
+
+  .card-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--purple);
+    margin-bottom: 14px;
+  }
+  .card-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--white);
+    line-height: 1.3;
+  }
+  .card-arrow {
+    position: absolute;
+    bottom: 16px; right: 18px;
+    color: var(--border);
+    font-size: 18px;
+    transition: color 0.2s, transform 0.2s;
+  }
+  .home-card:hover .card-arrow { color: var(--purple); transform: translate(2px,-2px); }
+
+  @keyframes fadeIn {
+    from { opacity:0; transform: translateY(16px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+
+  /* ===== INNER PAGES ===== */
+  .inner-page {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+  }
+
+  .page-wrap {
+    max-width: 680px;
+    width: 100%;
+  }
+
+  .page-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .eyebrow-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--purple);
+    background: rgba(124,58,237,0.1);
+    border: 1px solid rgba(124,58,237,0.3);
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+  .eyebrow-label {
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .page-title {
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 700;
+    letter-spacing: -1.5px;
+    line-height: 1.05;
+    margin-bottom: 28px;
+    color: var(--white);
+  }
+  .page-title .accent {
+    background: linear-gradient(135deg, var(--purple), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .page-body {
+    font-size: 16px;
+    line-height: 1.8;
+    color: #94a3b8;
+    font-weight: 400;
+  }
+  .page-body strong { color: var(--white); font-weight: 600; }
+
+  /* Divider line */
+  .line-accent {
+    width: 48px; height: 3px;
+    background: linear-gradient(90deg, var(--purple), var(--cyan));
+    border-radius: 3px;
+    margin-bottom: 28px;
+  }
+
+  /* ===== CASE BOX ===== */
+  .case-wrap {
+    margin-top: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .case-header {
+    padding: 16px 28px;
+    background: rgba(124,58,237,0.08);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--purple);
+    font-weight: 600;
+  }
+
+  .case-body { padding: 24px 28px; }
+
+  .case-intro {
+    font-size: 15px;
+    color: #94a3b8;
+    line-height: 1.7;
+    margin-bottom: 20px;
+  }
+  .case-intro strong { color: var(--cyan); font-weight: 600; }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .step {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    background: rgba(255,255,255,0.02);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .step-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--purple);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .step-text {
+    font-size: 13px;
+    color: #94a3b8;
+    line-height: 1.65;
+  }
+  .step-text strong { color: var(--white); }
+
+  .speech-box {
+    background: rgba(34,211,238,0.04);
+    border: 1px solid rgba(34,211,238,0.15);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+  .speech-tag {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .speech-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    line-height: 1.75;
+    color: #94a3b8;
+    font-style: italic;
+  }
+
+  /* ===== PAGE BACKGROUNDS ===== */
+  #p1 { background: var(--bg); }
+  #p2 { background: #080810; }
+  #p3 { background: var(--bg); }
+  #p4 { background: #080810; }
+
+  /* subtle colored top border per page */
+  .inner-page::before {
+    content: '';
+    position: fixed;
+    top: 60px; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--purple), var(--cyan), transparent);
+    opacity: 0.4;
+  }
+
+  /* scroll inside inner page if needed */
+  .inner-page { overflow-y: auto; }
+
+  /* ===== BACK / NEXT BUTTONS ===== */
+  .nav-btn {
+    position: fixed;
+    bottom: 32px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--white);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, opacity 0.3s, transform 0.3s;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .nav-btn.visible {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .nav-btn:hover { border-color: var(--purple); background: rgba(124,58,237,0.1); }
+  .nav-btn-back { left: 32px; }
+  .nav-btn-next { right: 32px; }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  @media (orientation: portrait) {
+    #home { overflow-y: auto; align-items: center; justify-content: flex-start; padding-top: 80px; padding-bottom: 40px; }
+    .home-content { width: 90vw; }
+    .home-name { font-size: clamp(48px, 15vw, 80px); }
+    .home-badge { margin-bottom: 16px; }
+    .home-meta { margin-top: 14px; flex-direction: column; border-radius: 12px; }
+    .home-meta-item { border-right: none; border-bottom: 1px solid var(--border); }
+    .home-meta-item:last-child { border-bottom: none; }
+    .home-cards { grid-template-columns: repeat(2, 1fr); margin-top: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="hamburger" onclick="toggleMenu()" id="hamburger">
+    <span></span><span></span><span></span>
+  </div>
+  <div class="logo">RPU &mdash; <span>2026</span></div>
+  <button class="btn-home" onclick="showPage('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/>
+      <polyline points="9 21 9 12 15 12 15 21"/>
+    </svg>
+    Home
+  </button>
+</div>
+
+<!-- BACK / NEXT -->
+<button class="nav-btn nav-btn-back" id="btn-back" onclick="navBack()">&#8592; Wstecz</button>
+<button class="nav-btn nav-btn-next" id="btn-next" onclick="navNext()">Dalej &#8594;</button>
+
+<!-- SIDE MENU -->
+<div class="menu-overlay" onclick="toggleMenu()"></div>
+<nav class="side-menu">
+  <div class="menu-header">
+    <p>Nawigacja</p>
+  </div>
+  <div class="menu-item active" id="menu-home" onclick="showPage('home'); toggleMenu()">
+    <span class="menu-item-num">00</span>
+    <span class="menu-item-text">
+      <span class="menu-item-label">Start</span>
+      <span class="menu-item-title">Strona główna</span>
+    </span>
+  </div>
+  <div class="menu-item" id="menu-p1" onclick="showPage('p1'); toggleMenu()">
+    <span class="menu-item-num">01</span>
+    <span class="menu-item-text">
+      <span class="menu-item-label">Kim jestem</span>
+      <span class="menu-item-title">Kilka słów o mnie</span>
+    </span>
+  </div>
+  <div class="menu-item" id="menu-p2" onclick="showPage('p2'); toggleMenu()">
+    <span class="menu-item-num">02</span>
+    <span class="menu-item-text">
+      <span class="menu-item-label">Motywacja</span>
+      <span class="menu-item-title">Dlaczego chcę zostać Rzecznikiem?</span>
+    </span>
+  </div>
+  <div class="menu-item" id="menu-p3" onclick="showPage('p3'); toggleMenu()">
+    <span class="menu-item-num">03</span>
+    <span class="menu-item-text">
+      <span class="menu-item-label">Moje atuty</span>
+      <span class="menu-item-title">Dlaczego będę dobrym Rzecznikiem?</span>
+    </span>
+  </div>
+  <div class="menu-item" id="menu-p4" onclick="showPage('p4'); toggleMenu()">
+    <span class="menu-item-num">04</span>
+    <span class="menu-item-text">
+      <span class="menu-item-label">Studium przypadku</span>
+      <span class="menu-item-title">Komisja dyscyplinarna</span>
+    </span>
+  </div>
+</nav>
+
+<!-- HOME PAGE -->
+<div class="page active" id="home">
+  <div class="home-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-lines"></div>
+  </div>
+
+  <div class="home-content">
+    <div class="home-badge"><span class="badge-dot"></span>Kandydat · Rzecznik Praw Ucznia</div>
+    <h1 class="home-name">
+      <span class="first">Tomek</span>
+      <span class="last">Morek</span>
+    </h1>
+    <div class="home-meta">
+      <div class="home-meta-item">Klasa <strong>3R &middot; DP1</strong></div>
+      <div class="home-meta-item">Historia <strong>&middot;</strong> Matematyka <strong>&middot;</strong> Angielski</div>
+    </div>
+    <div class="home-cards">
+      <div class="home-card" onclick="showPage('p1')">
+        <div class="card-num">01</div>
+        <div class="card-label">Kim jestem</div>
+        <div class="card-title">Kilka słów o mnie</div>
+        <span class="card-arrow">↗</span>
+      </div>
+      <div class="home-card" onclick="showPage('p2')">
+        <div class="card-num">02</div>
+        <div class="card-label">Motywacja</div>
+        <div class="card-title">Dlaczego chcę zostać Rzecznikiem?</div>
+        <span class="card-arrow">↗</span>
+      </div>
+      <div class="home-card" onclick="showPage('p3')">
+        <div class="card-num">03</div>
+        <div class="card-label">Moje atuty</div>
+        <div class="card-title">Dlaczego będę dobrym Rzecznikiem?</div>
+        <span class="card-arrow">↗</span>
+      </div>
+      <div class="home-card" onclick="showPage('p4')">
+        <div class="card-num">04</div>
+        <div class="card-label">Studium przypadku</div>
+        <div class="card-title">Komisja dyscyplinarna</div>
+        <span class="card-arrow">↗</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 1 -->
+<div class="page" id="p1">
+  <div class="inner-page">
+    <div class="page-wrap">
+      <div class="page-eyebrow">
+        <span class="eyebrow-num">01</span>
+        <span class="eyebrow-label">Kim jestem</span>
+      </div>
+      <div class="line-accent"></div>
+      <h2 class="page-title">Kilka słów<br><span class="accent">o mnie</span></h2>
+      <div class="page-body">
+        Jestem uczniem klasy <strong>3R, rocznik DP1</strong>. Rozszerzam historię, matematykę i angielski. Znam szkołę od środka: jej zasady, jej ludzi i, co ważne, jej problemy. Wiem, jak wygląda szkolna codzienność z perspektywy ucznia, i właśnie dlatego chcę działać jako głos społeczności.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2 -->
+<div class="page" id="p2">
+  <div class="inner-page">
+    <div class="page-wrap">
+      <div class="page-eyebrow">
+        <span class="eyebrow-num">02</span>
+        <span class="eyebrow-label">Motywacja</span>
+      </div>
+      <div class="line-accent"></div>
+      <h2 class="page-title">Dlaczego chcę zostać<br><span class="accent">Rzecznikiem?</span></h2>
+      <div class="page-body">
+        Wierzę, że każdy uczeń zasługuje na to, by być wysłuchanym — niezależnie od klasy, ocen czy popularności. Zbyt często sprawy, które naprawdę dotyczą uczniów, kończą się zanim ktokolwiek zapyta ich o zdanie. Chcę to zmienić. Jako Rzecznik chcę być <strong>realnym łącznikiem</strong> między uczniami a szkołą — kimś, do kogo można przyjść z problemem i wiedzieć, że zostanie on potraktowany poważnie.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 3 -->
+<div class="page" id="p3">
+  <div class="inner-page">
+    <div class="page-wrap">
+      <div class="page-eyebrow">
+        <span class="eyebrow-num">03</span>
+        <span class="eyebrow-label">Moje atuty</span>
+      </div>
+      <div class="line-accent"></div>
+      <h2 class="page-title">Dlaczego będę<br><span class="accent">dobrym Rzecznikiem?</span></h2>
+      <div class="page-body">
+        Mam <strong>dobre relacje z nauczycielami</strong>, potrafię rozmawiać z dorosłymi bez owijania w bawełnę, ale też z szacunkiem. Co ważne, sam przeszedłem przez komisję dyscyplinarną w pierwszej klasie i wiem, jak bardzo w takiej chwili liczy się ktoś, kto po prostu stoi obok. To doświadczenie nauczyło mnie, że procedura musi służyć sprawiedliwości, nie odwrotnie.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 4 -->
+<div class="page" id="p4">
+  <div class="inner-page">
+    <div class="page-wrap">
+      <div class="page-eyebrow">
+        <span class="eyebrow-num">04</span>
+        <span class="eyebrow-label">Studium przypadku</span>
+      </div>
+      <div class="line-accent"></div>
+      <h2 class="page-title">Komisja<br><span class="accent">dyscyplinarna</span></h2>
+
+      <div class="case-wrap">
+        <div class="case-header">Scenariusz</div>
+        <div class="case-body">
+          <p class="case-intro">
+            Uczennica <strong>„B"</strong> prosi mnie na korytarzu, żebym nie bronił <strong>„A"</strong> na komisji. „A" jeszcze się do mnie nie zgłosiła.
+          </p>
+
+          <div class="steps">
+            <div class="step">
+              <span class="step-num">01</span>
+              <span class="step-text">Wysłucham „B" z pełną uwagą i powiem jej wprost, że jej krzywda jest dla mnie ważna — ale że nie mogę przyrzekać działań, które naruszałyby zasady mojej roli.</span>
+            </div>
+            <div class="step">
+              <span class="step-num">02</span>
+              <span class="step-text">Skontaktuję się z „A" i poinformuję ją o przysługujących jej prawach — decyzja o zwróceniu się do Rzecznika należy wyłącznie do niej.</span>
+            </div>
+            <div class="step">
+              <span class="step-num">03</span>
+              <span class="step-text">Zapoznam się z dokumentacją sprawy i upewnię się, że procedura komisji jest prowadzona zgodnie z regulaminem szkoły.</span>
+            </div>
+            <div class="step">
+              <span class="step-num">04</span>
+              <span class="step-text">Jeśli zostanę zaproszony na komisję — lub jeśli „A" poprosi o wsparcie — zabiorę głos w sprawie <strong>rzetelności procesu</strong>, nie wyroku.</span>
+            </div>
+          </div>
+
+          <div class="speech-box">
+            <div class="speech-tag">Przykładowa mowa na komisji</div>
+            <div class="speech-text">
+              „Szanowna Komisjo — nie stoję tu, żeby bronić czynów ani orzekać o winie. Jestem tu, żeby upewnić się, że każda ze stron miała szansę zostać wysłuchana, a decyzja zostanie podjęta na podstawie faktów, nie emocji. Prawa ucznia obowiązują wszystkich — również tych, którym stawia się poważne zarzuty. Sprawiedliwość wymaga rzetelnego procesu. Proszę o jego zachowanie."
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var pages = ['home', 'p1', 'p2', 'p3', 'p4'];
+  var current = 'home';
+
+  function showPage(id) {
+    document.getElementById(current).classList.remove('active');
+    document.querySelectorAll('.menu-item').forEach(function(el) {
+      el.classList.remove('active');
+    });
+
+    current = id;
+    document.getElementById(id).classList.add('active');
+
+    var menuEl = document.getElementById('menu-' + id);
+    if (menuEl) menuEl.classList.add('active');
+
+    if (document.body.classList.contains('menu-open')) {
+      document.body.classList.remove('menu-open');
+    }
+
+    updateNavBtns();
+  }
+
+  function updateNavBtns() {
+    var idx = pages.indexOf(current);
+    var btnBack = document.getElementById('btn-back');
+    var btnNext = document.getElementById('btn-next');
+    var onHome = current === 'home';
+
+    if (onHome) {
+      btnBack.classList.remove('visible');
+      btnNext.classList.remove('visible');
+    } else {
+      btnBack.classList.add('visible');
+      if (idx < pages.length - 1) {
+        btnNext.classList.add('visible');
+      } else {
+        btnNext.classList.remove('visible');
+      }
+    }
+  }
+
+  function navBack() {
+    var idx = pages.indexOf(current);
+    if (idx > 0) showPage(pages[idx - 1]);
+  }
+
+  function navNext() {
+    var idx = pages.indexOf(current);
+    if (idx < pages.length - 1) showPage(pages[idx + 1]);
+  }
+
+  function toggleMenu() {
+    document.body.classList.toggle('menu-open');
+  }
+</script>
+</body>
+</html>
